@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, user-scalable=no, viewport-fit=cover" />
+  <title>Тайна Философского камня — Химический квест</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ==================== SCREEN 1: CHARACTER CREATOR ==================== -->
+    <section id="screen-creator" class="creator-screen">
+      <div class="creator-card">
+        <div class="crest-badge">⚗️ Химический RPG-квест · 34 испытания</div>
+        <h1>Тайна Философского камня</h1>
+        <p class="creator-sub">
+          Исследуй древний замок, решай химические испытания у магистров, собери алхимическую установку и синтезируй легендарный камень!
+        </p>
+
+        <div class="creator-layout">
+          <div class="preview-box">
+            <canvas id="preview-canvas" width="160" height="180"></canvas>
+            <div class="preview-caption" id="preview-caption">Ученик Алхимии</div>
+          </div>
+
+          <div class="creator-controls">
+            <div class="field-group">
+              <label for="char-name">Имя ученика</label>
+              <input type="text" id="char-name" placeholder="Например: Алексей" maxlength="24" value="Алхимик" />
+            </div>
+
+            <div class="field-group">
+              <label>Пол</label>
+              <div class="chip-row" id="opt-gender">
+                <button type="button" class="choice-chip active" data-val="male">👦 Юноша</button>
+                <button type="button" class="choice-chip" data-val="female">👧 Девушка</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label>Причёска</label>
+              <div class="chip-row" id="opt-hair">
+                <button type="button" class="choice-chip active" data-val="0">Короткая</button>
+                <button type="button" class="choice-chip" data-val="1">Каре</button>
+                <button type="button" class="choice-chip" data-val="2">Длинная</button>
+                <button type="button" class="choice-chip" data-val="3">Кудри</button>
+                <button type="button" class="choice-chip" data-val="4">Длинные кудри</button>
+                <button type="button" class="choice-chip" data-val="5">Лысая</button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label>Цвет волос</label>
+              <div class="swatch-row" id="opt-hair-color">
+                <button type="button" class="swatch active" data-val="#27201c" style="background:#27201c;" title="Тёмный"></button>
+                <button type="button" class="swatch" data-val="#6b4423" style="background:#6b4423;" title="Каштановый"></button>
+                <button type="button" class="swatch" data-val="#b84a1c" style="background:#b84a1c;" title="Рыжий"></button>
+                <button type="button" class="swatch" data-val="#d6b36b" style="background:#d6b36b;" title="Светлый"></button>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label>Шляпа Распределения (цвет мантии)</label>
+              <div class="sorting-hat-box">
+                <button type="button" class="btn btn-gold btn-sm" id="btn-sorting-hat">
+                  🎩 Надеть Шляпу Распределения
+                </button>
+                <div class="hat-result" id="hat-result">
+                  Шляпа сама выберет твой Орден и цвет кантика мантии!
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="creator-actions">
+          <button type="button" class="btn btn-gold btn-lg" id="btn-enter-castle">
+            🏰 Войти в замок
+          </button>
+          <button type="button" class="btn btn-outline" id="btn-continue-castle" hidden>
+            ▶ Продолжить (<span id="saved-progress-count">0</span>/34)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCREEN 2: 2D CASTLE RPG ==================== -->
+    <section id="screen-game" class="game-screen" hidden>
+      <header class="game-hud">
+        <div class="hud-left">
+          <div class="room-title-badge" id="hud-room-name">Зал Элементов</div>
+          <div class="hud-progress-pill" id="hud-progress">0 / 34 испытаний</div>
+        </div>
+        <div class="hud-buttons">
+          <button type="button" class="btn btn-dark btn-sm" id="btn-toggle-sound" title="Звук">🔊</button>
+          <button type="button" class="btn btn-dark btn-sm" id="btn-open-map">🗺️ Карта</button>
+          <button type="button" class="btn btn-dark btn-sm" id="btn-open-bag">🎒 Рюкзак (<span id="bag-count">0</span>)</button>
+          <button type="button" class="btn btn-dark btn-sm" id="btn-open-creator" title="Персонаж">👤</button>
+        </div>
+      </header>
+
+      <div class="stage-wrap">
+        <div class="canvas-frame">
+          <canvas id="game-canvas" width="640" height="420"></canvas>
+          <div class="interact-prompt" id="interact-prompt" hidden>
+            <button type="button" class="btn btn-gold" id="btn-interact-action">💬 Поговорить</button>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <div class="stage-tips">
+            <div class="tip-line"><strong>Управление:</strong> кликай (или касайся экрана) по полу, дверям, магистрам и предметам. Прогресс сохраняется автоматически!</div>
+            <div class="tip-line" id="room-objective-tip">Нажми на магистра в центре комнаты, чтобы пройти испытания!</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODAL: NPC & ЕГЭ TASKS ==================== -->
+  <div class="modal-backdrop" id="modal-npc" hidden>
+    <div class="parchment-modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="npc-modal-name">Магистр</h2>
+          <div class="modal-sub" id="npc-modal-role"></div>
+        </div>
+        <button type="button" class="close-x" id="btn-close-npc">✕</button>
+      </div>
+
+      <div class="npc-speech" id="npc-speech"></div>
+
+      <!-- Task Selector List -->
+      <div id="npc-task-list" class="task-list"></div>
+
+      <!-- Active Task Runner -->
+      <div id="npc-task-runner" hidden>
+        <div class="runner-head">
+          <button type="button" class="btn btn-parchment btn-sm" id="btn-back-to-list">← К списку</button>
+          <span class="runner-badge" id="runner-task-badge">Задание №1</span>
+          <span class="runner-reward-preview" id="runner-reward-preview"></span>
+        </div>
+
+        <div class="runner-question" id="runner-question"></div>
+        <div class="runner-hint-wrap" id="runner-hint-wrap" hidden>
+          <button type="button" class="btn btn-parchment btn-sm" id="btn-show-hint">💡 Подсказка магистра</button>
+          <div class="runner-hint-box" id="runner-hint-box" hidden></div>
+        </div>
+        <div class="runner-body" id="runner-body"></div>
+
+        <div class="runner-feedback" id="runner-feedback" hidden></div>
+
+        <div class="runner-actions" id="runner-actions">
+          <button type="button" class="btn btn-gold" id="btn-submit-answer">✨ Проверить ответ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CASTLE MAP ==================== -->
+  <div class="modal-backdrop" id="modal-map" hidden>
+    <div class="parchment-modal">
+      <div class="modal-head">
+        <div>
+          <h2>🗺️ Карта Академии Алхимии</h2>
+          <div class="modal-sub">Нажмите на любую комнату, чтобы быстро перейти туда</div>
+        </div>
+        <button type="button" class="close-x" id="btn-close-map">✕</button>
+      </div>
+      <div class="map-grid" id="map-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: BACKPACK & SCROLLS ==================== -->
+  <div class="modal-backdrop" id="modal-bag" hidden>
+    <div class="parchment-modal">
+      <div class="modal-head">
+        <div>
+          <h2>🎒 Рюкзак алхимика</h2>
+          <div class="modal-sub">Собранное оборудование, реактивы и полезные свитки-шпаргалки</div>
+        </div>
+        <button type="button" class="close-x" id="btn-close-bag">✕</button>
+      </div>
+
+      <div class="bag-tabs">
+        <button type="button" class="bag-tab active" data-bag-tab="all">Всё</button>
+        <button type="button" class="bag-tab" data-bag-tab="equip">🔧 Оборудование</button>
+        <button type="button" class="bag-tab" data-bag-tab="reagent">🧪 Реактивы</button>
+        <button type="button" class="bag-tab" data-bag-tab="scroll">📜 Свитки</button>
+      </div>
+
+      <div class="bag-grid" id="bag-grid"></div>
+
+      <div class="scroll-reader" id="scroll-reader" hidden>
+        <h3 id="scroll-reader-title"></h3>
+        <div id="scroll-reader-body" class="scroll-reader-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GRAND LAB FINALE ==================== -->
+  <div class="modal-backdrop" id="modal-lab" hidden>
+    <div class="parchment-modal lab-modal">
+      <div class="modal-head">
+        <div>
+          <h2>⚗️ Главная Лаборатория — Синтез Камня</h2>
+          <div class="modal-sub">Собери установку и смешай реактивы в верном порядке!</div>
+        </div>
+        <button type="button" class="close-x" id="btn-close-lab">✕</button>
+      </div>
+
+      <div id="lab-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN REWARD CELEBRATION ==================== -->
+  <div class="reward-fullscreen" id="modal-reward" hidden>
+    <div class="reward-stage">
+      <div class="reward-rays"></div>
+      <div class="reward-kicker">Награда получена!</div>
+      <div class="reward-big-icon" id="reward-big-icon">⚗️</div>
+      <h2 class="reward-big-title" id="reward-big-title">Предмет</h2>
+      <div class="reward-kind-pill" id="reward-kind-pill">Оборудование</div>
+
+      <div class="reward-desc-card" id="reward-desc-card">
+        <div class="reward-desc-text" id="reward-desc-text"></div>
+        <div class="reward-explanation" id="reward-explanation"></div>
+        <div class="reward-key-banner" id="reward-key-banner" hidden>
+          Все 34 испытания пройдены! Ключ от Главной Лаборатории теперь у тебя — пора синтезировать Философский камень!
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-gold btn-lg reward-continue-btn" id="btn-reward-continue">
+        Забрать и вернуться к заданиям
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN PHILOSOPHER'S STONE FINALE ==================== -->
+  <div class="reward-fullscreen stone-fullscreen" id="modal-stone-finale" hidden>
+    <div class="stone-confetti" id="stone-confetti" aria-hidden="true"></div>
+    <div class="reward-stage">
+      <div class="reward-kicker">Великое Делание завершено!</div>
+      <div class="stone-orb-big">💎</div>
+      <h2 class="reward-big-title">Философский камень создан!</h2>
+      <div class="reward-kind-pill" id="stone-rank-pill">Ты стал Магистром зельеварения!</div>
+
+      <div class="reward-desc-card">
+        <div class="reward-desc-text" id="stone-finale-luck" style="text-align:center; font-size:1.05rem; color:#92400e;">
+          Философский камень приносит удачу на ЕГЭ по химии!
+        </div>
+        <div class="reward-explanation" id="stone-finale-stats"></div>
+      </div>
+
+      <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;" class="reward-continue-btn">
+        <button type="button" class="btn btn-vk" id="btn-stone-share">Поделиться в ВК</button>
+        <button type="button" class="btn btn-gold" id="btn-stone-close">Продолжить в замок</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="tasks-data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
